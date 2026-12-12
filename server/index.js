@@ -249,14 +249,16 @@ app.use("/api", (_request, response) => {
   response.status(404).json({ error: "API endpoint not found." });
 });
 
-app.use(express.static(distDirectory));
-app.get(/.*/, (_request, response, next) => {
-  response.sendFile(path.join(distDirectory, "index.html"), (error) => {
-    if (error) {
-      next(error);
-    }
+if (!process.env.VERCEL) {
+  app.use(express.static(distDirectory));
+  app.get(/.*/, (_request, response, next) => {
+    response.sendFile(path.join(distDirectory, "index.html"), (error) => {
+      if (error) {
+        next(error);
+      }
+    });
   });
-});
+}
 
 app.use((error, _request, response, _next) => {
   console.error("Request failed.", error.code ?? "unexpected server error");
@@ -265,9 +267,13 @@ app.use((error, _request, response, _next) => {
   });
 });
 
-app.listen(port, "0.0.0.0", () => {
-  console.log(`Schedule server listening on port ${port}.`);
-});
+export default app;
+
+if (!process.env.VERCEL) {
+  app.listen(port, "0.0.0.0", () => {
+    console.log(`Schedule server listening on port ${port}.`);
+  });
+}
 
 process.on("SIGTERM", () => {
   void pool?.end();
