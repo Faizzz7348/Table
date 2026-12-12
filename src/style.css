@@ -374,10 +374,15 @@ td textarea {
 
 @page {
   size: A4 landscape;
-  margin: 8mm;
+  margin: 10mm;
 }
 
 @media print {
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
   html,
   body {
     width: 100%;
@@ -387,6 +392,7 @@ td textarea {
 
   main {
     width: 100%;
+    max-width: none;
     margin: 0;
     padding: 0;
   }
@@ -394,7 +400,7 @@ td textarea {
   .page-header {
     position: static;
     align-items: center;
-    margin-bottom: 5mm;
+    margin-bottom: 4mm;
     padding: 0;
     background: transparent;
     box-shadow: none;
@@ -410,6 +416,7 @@ td textarea {
 
   h1 {
     font-size: 16pt;
+    line-height: 1.1;
   }
 
   .table-card {
@@ -420,29 +427,31 @@ td textarea {
   }
 
   .schedule-details {
-    gap: 8mm;
-    margin-bottom: 2mm;
-    padding: 0 0 3mm;
-    border-bottom: 0.5pt solid #cbd5e1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 6mm;
+    margin: 0 0 3mm;
+    padding: 0 0 2.5mm;
+    border-bottom: 0.75pt solid #94a3b8;
   }
 
   .schedule-field {
-    gap: 1mm;
+    gap: 0.6mm;
+    margin: 0;
     color: #172033;
-    font-size: 8pt;
+    font-size: 7.5pt;
+    line-height: 1.1;
   }
 
   .schedule-field input {
     width: 100%;
     min-width: 0;
     min-height: 6mm;
-    padding: 1mm 0;
-    border: 0;
-    border-bottom: 0.5pt solid #64748b;
+    padding: 0.75mm;
+    border: 0.5pt solid #94a3b8;
     border-radius: 0;
     background: transparent;
     color: #172033;
-    font-size: calc(8pt - 1px);
+    font-size: 7.5pt;
   }
 
   .table-scroll {
@@ -454,27 +463,27 @@ td textarea {
     min-width: 0;
     max-width: 100%;
     table-layout: fixed;
-    font-size: 9px;
+    font-size: 7.5pt;
   }
 
   .print-col-number {
-    width: 6%;
+    width: 5%;
   }
 
   .print-col-date {
-    width: 14%;
-  }
-
-  .print-col-truck {
-    width: 12%;
-  }
-
-  .print-col-company {
     width: 13%;
   }
 
-  .print-col-location {
+  .print-col-truck {
+    width: 11%;
+  }
+
+  .print-col-company {
     width: 14%;
+  }
+
+  .print-col-location {
+    width: 15%;
   }
 
   .print-col-salary {
@@ -482,27 +491,31 @@ td textarea {
   }
 
   .print-col-additional-pay {
-    width: 13%;
+    width: 12%;
   }
 
   .print-col-remark {
-    width: 18%;
+    width: 20%;
   }
 
   th,
   td {
-    border: 0.5pt solid #cbd5e1;
+    border: 0.75pt solid #94a3b8;
   }
 
   th {
-    padding: 3mm 1mm;
-    font-size: 9px;
-    letter-spacing: 0;
+    height: 8mm;
+    padding: 1mm 0.75mm;
+    background: #eef2f7;
+    color: #334155;
+    font-size: 7pt;
+    letter-spacing: 0.02em;
+    line-height: 1.15;
     white-space: normal;
   }
 
   .row-number {
-    font-size: calc(0.875rem - 1px);
+    font-size: 7.5pt;
   }
 
   .empty-state {
@@ -510,28 +523,29 @@ td textarea {
   }
 
   td {
-    padding: 3.5mm 1mm;
-    line-height: 1.25;
+    height: 9mm;
+    padding: 0.75mm;
+    line-height: 1.2;
   }
 
   th:first-child,
   td:first-child {
-    padding-right: 1mm;
-    padding-left: 1mm;
+    padding-right: 0.5mm;
+    padding-left: 0.5mm;
   }
 
   th:nth-child(2),
   td:nth-child(2) {
     min-width: 0;
-    padding-right: 1mm;
-    padding-left: 1mm;
+    padding-right: 0.75mm;
+    padding-left: 0.75mm;
   }
 
   th:nth-child(3),
   td:nth-child(3) {
     min-width: 0;
-    padding-right: 1mm;
-    padding-left: 1mm;
+    padding-right: 0.75mm;
+    padding-left: 0.75mm;
   }
 
   td input,
@@ -539,12 +553,13 @@ td textarea {
     width: 100%;
     max-width: 100%;
     min-width: 0;
-    min-height: 7mm;
-    padding: 1mm 0.5mm;
+    min-height: 7.5mm;
+    padding: 0.25mm 0.5mm;
     border: 0;
     border-radius: 0;
     background: transparent;
-    font-size: calc(8pt - 1px);
+    font-size: 7.5pt;
+    line-height: 1.2;
   }
 
   .date-input,
@@ -568,8 +583,9 @@ td textarea {
   }
 
   .table-footer {
-    padding: 2mm 0;
-    border-top: 0.5pt solid #cbd5e1;
-    font-size: calc(7pt - 1px);
+    justify-content: flex-end;
+    padding: 2mm 0 0;
+    border-top: 0;
+    font-size: 7pt;
   }
 }
