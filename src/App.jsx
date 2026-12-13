@@ -34,17 +34,19 @@ function createEmptyRow(id) {
   };
 }
 
-function formatPrintDate(value) {
+function formatLoadDate(value) {
   if (!value) {
     return "";
   }
 
-  const [, month, day] = value.split("-").map(Number);
-  const monthNames = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-  ];
-  return `${monthNames[month - 1]} ${day}`;
+  const [, , day] = value.split("-").map(Number);
+  const date = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  return `${dayNames[date.getUTCDay()]}, ${day}`;
 }
 
 function formatAmount(value) {
@@ -542,7 +544,7 @@ function App() {
                         )}
                         {field.name === "loadingDate" && (
                           <span className="print-date">
-                            {formatPrintDate(row.loadingDate)}
+                            {formatLoadDate(row.loadingDate)}
                           </span>
                         )}
                       </td>

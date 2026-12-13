@@ -568,6 +568,14 @@ td .remark-field {
   display: none;
 }
 
+td .date-input.is-readonly {
+  display: none;
+}
+
+td .date-input.is-readonly + .print-date {
+  display: block;
+}
+
 .money-input {
   min-width: 0;
 }
