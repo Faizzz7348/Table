@@ -412,6 +412,12 @@ tbody tr:last-child td {
   border-bottom: 0;
 }
 
+tbody td,
+.row-number {
+  font-size: calc(0.68rem - 1px);
+  font-weight: 600;
+}
+
 .schedule-totals th,
 .schedule-totals td {
   padding: 12px 8px;
@@ -430,7 +436,6 @@ tbody tr:last-child td {
 .row-number {
   width: 64px;
   color: #64748b;
-  font-size: calc(0.8125rem - 1px);
   text-align: center;
 }
 
@@ -446,7 +451,7 @@ td textarea {
   background: #fff;
   color: #172033;
   font: inherit;
-  font-size: calc(0.8125rem - 1px);
+  font-size: calc(0.68rem - 1px);
   text-align: center;
 }
 
@@ -564,7 +569,7 @@ td .remark-field {
 }
 
 td.date-cell .print-date {
-  font-size: calc(0.8125rem - 1px);
+  font-size: calc(0.68rem - 1px);
   text-align: center;
 }
 
@@ -910,8 +915,13 @@ td.date-cell .date-input.is-editing + .print-date {
     font-size: 7pt;
   }
 
-  .row-number {
-    font-size: 7.5pt;
+  tbody td,
+  .row-number,
+  td.date-cell .print-date,
+  td .print-amount,
+  td input,
+  td textarea {
+    font-size: 7pt;
   }
 
   .empty-state {
@@ -954,7 +964,6 @@ td.date-cell .date-input.is-editing + .print-date {
     border: 0;
     border-radius: 0;
     background: transparent;
-    font-size: 7.5pt;
     line-height: 1.2;
   }
 
