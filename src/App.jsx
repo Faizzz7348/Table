@@ -113,6 +113,15 @@ function App() {
     markChanged();
   }
 
+  function deleteRow(id) {
+    if (!window.confirm("Remove this row from the schedule?")) {
+      return;
+    }
+
+    setRows((currentRows) => currentRows.filter((row) => row.id !== id));
+    markChanged();
+  }
+
   async function saveSchedule() {
     if (!name.trim()) {
       setSaveMessage("Enter a name before saving.");
@@ -276,6 +285,9 @@ function App() {
                   </th>
                 ))}
                 <th scope="col">Remark</th>
+                <th className="screen-only action-column" scope="col">
+                  Action
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -284,6 +296,7 @@ function App() {
                   <td className="empty-state" colSpan={8}>
                     No schedule entries yet. Select “Add row” to get started.
                   </td>
+                  <td className="screen-only action-column" />
                 </tr>
               ) : (
                 rows.map((row, index) => (
@@ -317,6 +330,30 @@ function App() {
                         rows="1"
                         value={row.remark}
                       />
+                    </td>
+                    <td className="screen-only action-column">
+                      <button
+                        aria-label={`Delete row ${index + 1}`}
+                        className="delete-row"
+                        disabled={isLoading}
+                        onClick={() => deleteRow(row.id)}
+                        title="Delete row"
+                        type="button"
+                      >
+                        <svg
+                          aria-hidden="true"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M4 7h16m-10 4v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"
+                          />
+                        </svg>
+                      </button>
                     </td>
                   </tr>
                 ))
