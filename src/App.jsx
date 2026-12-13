@@ -519,7 +519,12 @@ function App() {
                   <tr key={row.id}>
                     <td className="row-number">{index + 1}</td>
                     {fields.map((field) => (
-                      <td key={field.name}>
+                      <td
+                        className={
+                          field.name === "loadingDate" ? "date-cell" : undefined
+                        }
+                        key={field.name}
+                      >
                         <input
                           aria-label={field.label}
                           className={`${field.className ?? ""} row-field ${

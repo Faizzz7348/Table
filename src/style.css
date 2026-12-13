@@ -559,6 +559,15 @@ td .remark-field {
   text-align: center;
 }
 
+.date-cell {
+  position: relative;
+}
+
+td.date-cell .print-date {
+  font-size: calc(0.8125rem - 1px);
+  text-align: center;
+}
+
 .date-input::-webkit-datetime-edit {
   text-align: center;
 }
@@ -574,6 +583,27 @@ td .date-input.is-readonly {
 
 td .date-input.is-readonly + .print-date {
   display: block;
+}
+
+td.date-cell .date-input.is-editing {
+  color: transparent;
+}
+
+td.date-cell .date-input.is-editing::-webkit-datetime-edit {
+  color: transparent;
+}
+
+td.date-cell .date-input.is-editing + .print-date {
+  position: absolute;
+  top: 50%;
+  right: 32px;
+  left: 8px;
+  display: block;
+  overflow: hidden;
+  transform: translateY(-50%);
+  pointer-events: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .money-input {
@@ -924,6 +954,15 @@ td .date-input.is-readonly + .print-date {
   td .print-date,
   td .print-amount {
     display: block;
+  }
+
+  td.date-cell .date-input.is-editing + .print-date {
+    position: static;
+    transform: none;
+  }
+
+  td.date-cell .print-date {
+    font-size: 7.5pt;
   }
 
   td textarea {
