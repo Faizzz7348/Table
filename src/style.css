@@ -780,8 +780,7 @@ td.date-cell .date-input.is-editing + .print-date {
   .header-actions,
   .save-actions,
   .save-status,
-  .action-column,
-  .schedule-totals {
+  .action-column {
     display: none;
   }
 
@@ -842,6 +841,11 @@ td.date-cell .date-input.is-editing + .print-date {
     min-width: 0;
     max-width: 100%;
     table-layout: fixed;
+    border: 0.5pt solid #94a3b8;
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: 2mm;
+    overflow: hidden;
     font-size: 7.5pt;
   }
 
@@ -879,7 +883,15 @@ td.date-cell .date-input.is-editing + .print-date {
 
   th,
   td {
-    border: 0.75pt solid #94a3b8;
+    border: 0;
+  }
+
+  thead th {
+    border-bottom: 0.5pt solid #cbd5e1;
+  }
+
+  tbody tr:not(:last-child) td {
+    border-bottom: 0.5pt solid #e2e8f0;
   }
 
   th {
@@ -891,6 +903,11 @@ td.date-cell .date-input.is-editing + .print-date {
     letter-spacing: 0.02em;
     line-height: 1.15;
     white-space: normal;
+  }
+
+  .schedule-totals th,
+  .schedule-totals td {
+    font-size: 7pt;
   }
 
   .row-number {
