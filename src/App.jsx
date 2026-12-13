@@ -342,8 +342,10 @@ function App() {
         </div>
         <div className="header-actions">
           <button
+            aria-label="Print schedule"
             className="print-button"
             onClick={() => window.print()}
+            title="Print"
             type="button"
           >
             <svg
@@ -359,11 +361,12 @@ function App() {
                 d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2m-10-3h10v7H7v-7Z"
               />
             </svg>
-            Print
           </button>
           <button
+            aria-label="Add row"
             className="add-row"
             onClick={addRow}
+            title="Add row"
             type="button"
           >
             <svg
@@ -379,7 +382,6 @@ function App() {
                 d="M12 5v14m-7-7h14"
               />
             </svg>
-            Add row
           </button>
         </div>
       </header>
@@ -424,7 +426,7 @@ function App() {
       </div>
 
       <div className="table-heading">
-        <h1>Loading Schedule</h1>
+        <h1>Daily Trip Record</h1>
         <p className="subtitle">
           Manage truck details, locations, and payments.
         </p>
