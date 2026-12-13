@@ -60,6 +60,13 @@ function formatAmount(value) {
   return Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
 }
 
+function sumAmounts(rows, fieldName) {
+  return rows.reduce((total, row) => {
+    const amount = Number(row[fieldName]);
+    return Number.isFinite(amount) ? total + amount : total;
+  }, 0);
+}
+
 function formatPrintMonth(value) {
   if (!value) {
     return "";
@@ -67,14 +74,15 @@ function formatPrintMonth(value) {
 
   const [year, month] = value.split("-").map(Number);
   const monthNames = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
   ];
   return `${monthNames[month - 1]} ${year}`;
 }
 
 function App() {
   const [rows, setRows] = useState([]);
+  const [editingRows, setEditingRows] = useState(() => new Set());
   const [name, setName] = useState("");
   const [month, setMonth] = useState("");
   const [advance, setAdvance] = useState("");
@@ -85,6 +93,8 @@ function App() {
   const [saveError, setSaveError] = useState(false);
   const nextRowId = useRef(1);
   const changeVersion = useRef(0);
+  const totalSalary = sumAmounts(rows, "salary");
+  const totalAdditionalPay = sumAmounts(rows, "additionalPay");
 
   useEffect(() => {
     let active = true;
@@ -138,11 +148,22 @@ function App() {
   }
 
   function addRow() {
-    setRows((currentRows) => [
-      ...currentRows,
-      createEmptyRow(nextRowId.current++),
-    ]);
+    const newRow = createEmptyRow(nextRowId.current++);
+    setRows((currentRows) => [...currentRows, newRow]);
+    setEditingRows((currentRows) => new Set(currentRows).add(newRow.id));
     markChanged();
+  }
+
+  function toggleRowEditing(id) {
+    setEditingRows((currentRows) => {
+      const nextRows = new Set(currentRows);
+      if (nextRows.has(id)) {
+        nextRows.delete(id);
+      } else {
+        nextRows.add(id);
+      }
+      return nextRows;
+    });
   }
 
   function updateRow(id, field, value) {
@@ -177,6 +198,11 @@ function App() {
     }
 
     setRows((currentRows) => currentRows.filter((row) => row.id !== id));
+    setEditingRows((currentRows) => {
+      const nextRows = new Set(currentRows);
+      nextRows.delete(id);
+      return nextRows;
+    });
     markChanged();
   }
 
@@ -230,13 +256,6 @@ function App() {
   return (
     <main>
       <header className="page-header">
-        <div>
-          <p className="eyebrow">Operations</p>
-          <h1>Loading Schedule</h1>
-          <p className="subtitle">
-            Manage truck details, locations, and payments.
-          </p>
-        </div>
         <div className="header-actions">
           <button
             className="print-button"
@@ -278,6 +297,12 @@ function App() {
       </header>
 
       <section className="table-card" aria-label="Loading schedule entries">
+        <div className="table-heading">
+          <h1>Loading Schedule</h1>
+          <p className="subtitle">
+            Manage truck details, locations, and payments.
+          </p>
+        </div>
         <div className="schedule-details">
           <label className="schedule-field">
             <span>Name:</span>
@@ -338,6 +363,7 @@ function App() {
               <col className="print-col-salary" />
               <col className="print-col-additional-pay" />
               <col className="print-col-remark" />
+              <col className="action-column" />
             </colgroup>
             <thead>
               <tr>
@@ -369,14 +395,18 @@ function App() {
                       <td key={field.name}>
                         <input
                           aria-label={field.label}
-                          className={field.className ?? ""}
+                          className={`${field.className ?? ""} row-field ${
+                            editingRows.has(row.id) ? "is-editing" : "is-readonly"
+                          }`}
                           disabled={isLoading}
                           min={field.type === "number" ? "0" : undefined}
                           onChange={(event) =>
                             updateRow(row.id, field.name, event.target.value)
                           }
                           placeholder={field.placeholder}
+                          readOnly={!editingRows.has(row.id)}
                           step={field.type === "number" ? "0.01" : undefined}
+                          tabIndex={editingRows.has(row.id) ? 0 : -1}
                           type={field.type ?? "text"}
                           value={row[field.name]}
                         />
@@ -395,12 +425,17 @@ function App() {
                     <td>
                       <textarea
                         aria-label="Remark"
+                        className={`row-field ${
+                          editingRows.has(row.id) ? "is-editing" : "is-readonly"
+                        }`}
                         disabled={isLoading}
                         onChange={(event) =>
                           updateRow(row.id, "remark", event.target.value)
                         }
                         placeholder="Add a remark"
+                        readOnly={!editingRows.has(row.id)}
                         rows="1"
+                        tabIndex={editingRows.has(row.id) ? 0 : -1}
                         value={row.remark}
                       />
                     </td>
@@ -428,6 +463,42 @@ function App() {
                         >
                           <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
+                          </svg>
+                        </button>
+                        <button
+                          aria-label={`${
+                            editingRows.has(row.id) ? "Finish editing" : "Edit"
+                          } row ${index + 1}`}
+                          className={`row-action edit-row${
+                            editingRows.has(row.id) ? " is-editing" : ""
+                          }`}
+                          disabled={isLoading}
+                          onClick={() => toggleRowEditing(row.id)}
+                          title={
+                            editingRows.has(row.id) ? "Finish editing" : "Edit row"
+                          }
+                          type="button"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                          >
+                            {editingRows.has(row.id) ? (
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="m5 12 4 4L19 6"
+                              />
+                            ) : (
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="m16 4 4 4M4 20l4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11L4 20Z"
+                              />
+                            )}
                           </svg>
                         </button>
                       <button
@@ -458,6 +529,17 @@ function App() {
                 ))
               )}
             </tbody>
+            <tfoot className="schedule-totals">
+              <tr>
+                <th className="totals-label" colSpan={5} scope="row">
+                  Total
+                </th>
+                <td>{formatAmount(totalSalary) || "0"}</td>
+                <td>{formatAmount(totalAdditionalPay) || "0"}</td>
+                <td />
+                <td className="action-column" />
+              </tr>
+            </tfoot>
           </table>
         </div>
         <footer className="table-footer">
