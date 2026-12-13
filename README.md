@@ -4,8 +4,11 @@ A React loading schedule table built with Vite and a Neon PostgreSQL backend.
 
 ## Run locally
 
-Set `DATABASE_URL` in `.env` using the connection string from Neon. Do not commit
-`.env` or expose this value in client-side code.
+Set `DATABASE_URL` in `.env` using the connection string from Neon, with
+`sslmode=verify-full` in its query parameters. This keeps the current full
+certificate and hostname verification behavior explicit and avoids the
+`pg-connection-string` SSL mode warning. Do not commit `.env` or expose this
+value in client-side code.
 
 ```sh
 npm install
