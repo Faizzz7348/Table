@@ -91,10 +91,32 @@ function App() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
   const [saveError, setSaveError] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const nextRowId = useRef(1);
   const changeVersion = useRef(0);
+  const savedSchedule = useRef({
+    name: "",
+    month: "",
+    advance: "",
+    rows: [],
+  });
   const totalSalary = sumAmounts(rows, "salary");
   const totalAdditionalPay = sumAmounts(rows, "additionalPay");
+
+  useEffect(() => {
+    if (!isSidebarOpen) {
+      return undefined;
+    }
+
+    function closeSidebarOnEscape(event) {
+      if (event.key === "Escape") {
+        setIsSidebarOpen(false);
+      }
+    }
+
+    window.addEventListener("keydown", closeSidebarOnEscape);
+    return () => window.removeEventListener("keydown", closeSidebarOnEscape);
+  }, [isSidebarOpen]);
 
   useEffect(() => {
     let active = true;
@@ -108,17 +130,22 @@ function App() {
         }
 
         if (active && result) {
+          const loadedRows = result.rows.map((row) => ({
+            ...createEmptyRow(nextRowId.current++),
+            ...row,
+            salary: formatAmount(row.salary),
+            additionalPay: formatAmount(row.additionalPay),
+          }));
+          savedSchedule.current = {
+            name: result.name,
+            month: result.month,
+            advance: formatAmount(result.advance),
+            rows: loadedRows,
+          };
           setName(result.name);
           setMonth(result.month);
-          setAdvance(formatAmount(result.advance));
-          setRows(
-            result.rows.map((row) => ({
-              ...createEmptyRow(nextRowId.current++),
-              ...row,
-              salary: formatAmount(row.salary),
-              additionalPay: formatAmount(row.additionalPay),
-            })),
-          );
+          setAdvance(savedSchedule.current.advance);
+          setRows(loadedRows);
         }
       } catch (error) {
         if (active) {
@@ -206,6 +233,23 @@ function App() {
     markChanged();
   }
 
+  function cancelChanges() {
+    if (!window.confirm("Discard all unsaved changes?")) {
+      return;
+    }
+
+    const saved = savedSchedule.current;
+    setName(saved.name);
+    setMonth(saved.month);
+    setAdvance(saved.advance);
+    setRows(saved.rows.map((row) => ({ ...row })));
+    setEditingRows(new Set());
+    changeVersion.current += 1;
+    setIsDirty(false);
+    setSaveMessage("Unsaved changes were discarded.");
+    setSaveError(false);
+  }
+
   async function saveSchedule() {
     if (!name.trim()) {
       setSaveMessage("Enter a name before saving.");
@@ -219,6 +263,12 @@ function App() {
     }
 
     const savedVersion = changeVersion.current;
+    const saveSnapshot = {
+      name: name.trim(),
+      month,
+      advance,
+      rows: rows.map((row) => ({ ...row })),
+    };
     setIsSaving(true);
     setSaveMessage("");
     setSaveError(false);
@@ -228,10 +278,8 @@ function App() {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: name.trim(),
-          month,
-          advance,
-          rows: rows.map(({ id: _id, ...row }) => row),
+          ...saveSnapshot,
+          rows: saveSnapshot.rows.map(({ id: _id, ...row }) => row),
         }),
       });
       const result = await response.json();
@@ -239,6 +287,7 @@ function App() {
         throw new Error(result.error ?? "Could not save the schedule.");
       }
 
+      savedSchedule.current = saveSnapshot;
       if (changeVersion.current === savedVersion) {
         setIsDirty(false);
         setSaveMessage("Saved to the database.");
@@ -256,6 +305,39 @@ function App() {
   return (
     <main>
       <header className="page-header">
+        <div className="nav-start">
+          <button
+            aria-controls="schedule-sidebar"
+            aria-expanded={isSidebarOpen}
+            aria-label={isSidebarOpen ? "Close sidebar" : "Open sidebar"}
+            className="nav-menu-toggle"
+            onClick={() => setIsSidebarOpen((isOpen) => !isOpen)}
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              {isSidebarOpen ? (
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="m6 6 12 12M18 6 6 18"
+                />
+              ) : (
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M4 6h16M4 12h16M4 18h16"
+                />
+              )}
+            </svg>
+          </button>
+          <span className="nav-title">Loading Schedule</span>
+        </div>
         <div className="header-actions">
           <button
             className="print-button"
@@ -277,7 +359,11 @@ function App() {
             </svg>
             Print
           </button>
-          <button className="add-row" onClick={addRow} type="button">
+          <button
+            className="add-row"
+            onClick={addRow}
+            type="button"
+          >
             <svg
               aria-hidden="true"
               fill="none"
@@ -295,16 +381,55 @@ function App() {
           </button>
         </div>
       </header>
+      <div className="sidebar-overlay" hidden={!isSidebarOpen}>
+        <button
+          aria-label="Close sidebar"
+          className="sidebar-backdrop"
+          onClick={() => setIsSidebarOpen(false)}
+          type="button"
+        />
+        <aside
+          aria-labelledby="sidebar-title"
+          aria-modal="true"
+          className="schedule-sidebar"
+          id="schedule-sidebar"
+          role="dialog"
+        >
+          <div className="sidebar-header">
+            <h2 id="sidebar-title">Menu</h2>
+            <button
+              aria-label="Close sidebar"
+              className="sidebar-close"
+              onClick={() => setIsSidebarOpen(false)}
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="m6 6 12 12M18 6 6 18"
+                />
+              </svg>
+            </button>
+          </div>
+        </aside>
+      </div>
 
+      <div className="table-heading">
+        <h1>Loading Schedule</h1>
+        <p className="subtitle">
+          Manage truck details, locations, and payments.
+        </p>
+      </div>
       <section className="table-card" aria-label="Loading schedule entries">
-        <div className="table-heading">
-          <h1>Loading Schedule</h1>
-          <p className="subtitle">
-            Manage truck details, locations, and payments.
-          </p>
-        </div>
         <div className="schedule-details">
-          <label className="schedule-field">
+          <label className="schedule-field name-field">
             <span>Name:</span>
             <input
               disabled={isLoading}
@@ -319,7 +444,7 @@ function App() {
             />
             <span className="schedule-print-value">{name}</span>
           </label>
-          <label className="schedule-field">
+          <label className="schedule-field month-field">
             <span>Month:</span>
             <input
               disabled={isLoading}
@@ -333,7 +458,7 @@ function App() {
             />
             <span className="schedule-print-value">{formatPrintMonth(month)}</span>
           </label>
-          <label className="schedule-field">
+          <label className="schedule-field advance-field">
             <span>Advance:</span>
             <input
               disabled={isLoading}
@@ -425,7 +550,7 @@ function App() {
                     <td>
                       <textarea
                         aria-label="Remark"
-                        className={`row-field ${
+                        className={`row-field remark-field ${
                           editingRows.has(row.id) ? "is-editing" : "is-readonly"
                         }`}
                         disabled={isLoading}
@@ -557,15 +682,25 @@ function App() {
         </footer>
       </section>
       {isDirty && (
-        <button
-          aria-busy={isSaving}
-          className="save-button"
-          disabled={isSaving || isLoading}
-          onClick={saveSchedule}
-          type="button"
-        >
-          {isSaving ? "Saving..." : "Save"}
-        </button>
+        <div className="save-actions">
+          <button
+            className="cancel-button"
+            disabled={isSaving || isLoading}
+            onClick={cancelChanges}
+            type="button"
+          >
+            Cancel
+          </button>
+          <button
+            aria-busy={isSaving}
+            className="save-button"
+            disabled={isSaving || isLoading}
+            onClick={saveSchedule}
+            type="button"
+          >
+            {isSaving ? "Saving..." : "Save"}
+          </button>
+        </div>
       )}
     </main>
   );
