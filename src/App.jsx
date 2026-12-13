@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 
 const fields = [
-  { name: "loadingDate", label: "Loading Date", type: "date", className: "date-input" },
+  { name: "loadingDate", label: "Load Time", type: "date", className: "date-input" },
   { name: "truckNo", label: "Truck No", placeholder: "e.g. ABC 1234" },
   { name: "company", label: "Company", placeholder: "Company name" },
   { name: "location", label: "Location", placeholder: "Loading location" },
@@ -14,7 +14,7 @@ const fields = [
   },
   {
     name: "additionalPay",
-    label: "Additional Pay",
+    label: "Add Pay",
     type: "number",
     className: "money-input",
     placeholder: "0.00",
@@ -32,6 +32,45 @@ function createEmptyRow(id) {
     additionalPay: "",
     remark: "",
   };
+}
+
+function formatPrintDate(value) {
+  if (!value) {
+    return "";
+  }
+
+  const [, month, day] = value.split("-").map(Number);
+  const monthNames = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+  ];
+  return `${monthNames[month - 1]} ${day}`;
+}
+
+function formatAmount(value) {
+  if (value === "" || value === null || value === undefined) {
+    return "";
+  }
+
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) {
+    return "";
+  }
+
+  return Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
+}
+
+function formatPrintMonth(value) {
+  if (!value) {
+    return "";
+  }
+
+  const [year, month] = value.split("-").map(Number);
+  const monthNames = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+  ];
+  return `${monthNames[month - 1]} ${year}`;
 }
 
 function App() {
@@ -61,11 +100,13 @@ function App() {
         if (active && result) {
           setName(result.name);
           setMonth(result.month);
-          setAdvance(result.advance ?? "");
+          setAdvance(formatAmount(result.advance));
           setRows(
             result.rows.map((row) => ({
               ...createEmptyRow(nextRowId.current++),
               ...row,
+              salary: formatAmount(row.salary),
+              additionalPay: formatAmount(row.additionalPay),
             })),
           );
         }
@@ -110,6 +151,23 @@ function App() {
         row.id === id ? { ...row, [field]: value } : row,
       ),
     );
+    markChanged();
+  }
+
+  function moveRow(index, direction) {
+    setRows((currentRows) => {
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= currentRows.length) {
+        return currentRows;
+      }
+
+      const reorderedRows = [...currentRows];
+      [reorderedRows[index], reorderedRows[targetIndex]] = [
+        reorderedRows[targetIndex],
+        reorderedRows[index],
+      ];
+      return reorderedRows;
+    });
     markChanged();
   }
 
@@ -222,7 +280,7 @@ function App() {
       <section className="table-card" aria-label="Loading schedule entries">
         <div className="schedule-details">
           <label className="schedule-field">
-            <span>Name</span>
+            <span>Name:</span>
             <input
               disabled={isLoading}
               onChange={(event) => {
@@ -234,9 +292,10 @@ function App() {
               type="text"
               value={name}
             />
+            <span className="schedule-print-value">{name}</span>
           </label>
           <label className="schedule-field">
-            <span>Month</span>
+            <span>Month:</span>
             <input
               disabled={isLoading}
               onChange={(event) => {
@@ -247,9 +306,10 @@ function App() {
               type="month"
               value={month}
             />
+            <span className="schedule-print-value">{formatPrintMonth(month)}</span>
           </label>
           <label className="schedule-field">
-            <span>Advance</span>
+            <span>Advance:</span>
             <input
               disabled={isLoading}
               min="0"
@@ -262,6 +322,9 @@ function App() {
               type="number"
               value={advance}
             />
+            <span className="schedule-print-value">
+              RM {formatAmount(advance) || "0"}
+            </span>
           </label>
         </div>
         <div className="table-scroll">
@@ -317,6 +380,16 @@ function App() {
                           type={field.type ?? "text"}
                           value={row[field.name]}
                         />
+                        {field.type === "number" && (
+                          <span className="print-amount">
+                            {formatAmount(row[field.name])}
+                          </span>
+                        )}
+                        {field.name === "loadingDate" && (
+                          <span className="print-date">
+                            {formatPrintDate(row.loadingDate)}
+                          </span>
+                        )}
                       </td>
                     ))}
                     <td>
@@ -332,6 +405,31 @@ function App() {
                       />
                     </td>
                     <td className="screen-only action-column">
+                      <div className="row-actions">
+                        <button
+                          aria-label={`Move row ${index + 1} up`}
+                          className="row-action"
+                          disabled={isLoading || index === 0}
+                          onClick={() => moveRow(index, -1)}
+                          title="Move up"
+                          type="button"
+                        >
+                          <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M6 15l6-6 6 6" />
+                          </svg>
+                        </button>
+                        <button
+                          aria-label={`Move row ${index + 1} down`}
+                          className="row-action"
+                          disabled={isLoading || index === rows.length - 1}
+                          onClick={() => moveRow(index, 1)}
+                          title="Move down"
+                          type="button"
+                        >
+                          <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
+                          </svg>
+                        </button>
                       <button
                         aria-label={`Delete row ${index + 1}`}
                         className="delete-row"
@@ -354,6 +452,7 @@ function App() {
                           />
                         </svg>
                       </button>
+                      </div>
                     </td>
                   </tr>
                 ))

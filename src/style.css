@@ -167,9 +167,13 @@ textarea:focus-visible {
   font-size: 0.8125rem;
 }
 
-.schedule-field input:focus-visible {
+  .schedule-field input:focus-visible {
   outline: 3px solid #93c5fd;
   outline-offset: 2px;
+}
+
+.schedule-print-value {
+  display: none;
 }
 
 .table-scroll {
@@ -260,6 +264,57 @@ td textarea:hover {
   border-color: #cbd5e1;
 }
 
+.row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.row-action,
+.delete-row {
+  display: inline-flex;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #fff;
+  color: #475569;
+  cursor: pointer;
+}
+
+.delete-row {
+  border-color: #fecaca;
+  background: #fff7f7;
+  color: #dc2626;
+}
+
+.row-action:hover:not(:disabled) {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+  color: #172033;
+}
+
+.delete-row:hover:not(:disabled) {
+  border-color: #f87171;
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.row-action:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.row-action svg,
+.delete-row svg {
+  width: 16px;
+  height: 16px;
+}
+
 td textarea {
   min-width: 150px;
   min-height: 40px;
@@ -268,6 +323,11 @@ td textarea {
 
 .date-input {
   min-width: 155px;
+}
+
+.print-date,
+.print-amount {
+  display: none;
 }
 
 .money-input {
@@ -410,7 +470,8 @@ td textarea {
   .subtitle,
   .header-actions,
   .save-button,
-  .save-status {
+  .save-status,
+  .action-column {
     display: none;
   }
 
@@ -430,28 +491,29 @@ td textarea {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     column-gap: 6mm;
     margin: 0 0 3mm;
-    padding: 0 0 2.5mm;
-    border-bottom: 0.75pt solid #94a3b8;
+    padding: 0;
+    border-bottom: 0;
   }
 
   .schedule-field {
-    gap: 0.6mm;
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 1mm;
     margin: 0;
     color: #172033;
-    font-size: 7.5pt;
+    font-size: 8pt;
     line-height: 1.1;
   }
 
   .schedule-field input {
-    width: 100%;
-    min-width: 0;
-    min-height: 6mm;
-    padding: 0.75mm;
-    border: 0.5pt solid #94a3b8;
-    border-radius: 0;
-    background: transparent;
+    display: none;
+  }
+
+  .schedule-print-value {
+    display: inline;
     color: #172033;
-    font-size: 7.5pt;
+    font-size: 8pt;
   }
 
   .table-scroll {
@@ -565,6 +627,16 @@ td textarea {
   .date-input,
   .money-input {
     min-width: 0;
+  }
+
+  td .date-input,
+  td .money-input {
+    display: none;
+  }
+
+  td .print-date,
+  td .print-amount {
+    display: block;
   }
 
   td textarea {
