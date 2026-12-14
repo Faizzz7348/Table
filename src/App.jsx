@@ -69,6 +69,11 @@ function sumAmounts(rows, fieldName) {
   }, 0);
 }
 
+function getCurrentMonth() {
+  const date = new Date();
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}
+
 function formatPrintMonth(value) {
   if (!value) {
     return "";
@@ -83,10 +88,11 @@ function formatPrintMonth(value) {
 }
 
 function App() {
+  const initialMonth = getCurrentMonth();
   const [rows, setRows] = useState([]);
   const [editingRows, setEditingRows] = useState(() => new Set());
   const [name, setName] = useState("");
-  const [month, setMonth] = useState("");
+  const [month, setMonth] = useState(initialMonth);
   const [advance, setAdvance] = useState("");
   const [isDirty, setIsDirty] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -99,7 +105,7 @@ function App() {
   const monthLoadRequest = useRef(0);
   const savedSchedule = useRef({
     name: "",
-    month: "",
+    month: initialMonth,
     advance: "",
     rows: [],
   });

@@ -150,7 +150,7 @@ app.get("/api/schedules/latest", requireDatabase, async (_request, response, nex
     const scheduleResult = await pool.query(
       `SELECT id, name, month, advance::text AS advance
        FROM loading_schedules
-       ORDER BY updated_at DESC, id DESC
+       ORDER BY month DESC, updated_at DESC, id DESC
        LIMIT 1`,
     );
     const schedule = scheduleResult.rows[0];
