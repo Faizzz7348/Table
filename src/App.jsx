@@ -96,6 +96,7 @@ function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const nextRowId = useRef(1);
   const changeVersion = useRef(0);
+  const monthLoadRequest = useRef(0);
   const savedSchedule = useRef({
     name: "",
     month: "",
@@ -104,6 +105,41 @@ function App() {
   });
   const totalSalary = sumAmounts(rows, "salary");
   const totalAdditionalPay = sumAmounts(rows, "additionalPay");
+
+  function createScheduleRows(scheduleRows) {
+    return scheduleRows.map((row) => ({
+      ...createEmptyRow(nextRowId.current++),
+      ...row,
+      salary: formatAmount(row.salary),
+      additionalPay: formatAmount(row.additionalPay),
+    }));
+  }
+
+  function hasUnsavedMonthData() {
+    const saved = savedSchedule.current;
+    const rowFields = [
+      "loadingDate",
+      "truckNo",
+      "company",
+      "location",
+      "salary",
+      "additionalPay",
+      "remark",
+    ];
+
+    return (
+      isDirty &&
+      (advance !== saved.advance ||
+        rows.length !== saved.rows.length ||
+        rows.some((row, index) => {
+          const savedRow = saved.rows[index];
+          return (
+            !savedRow ||
+            rowFields.some((field) => row[field] !== savedRow[field])
+          );
+        }))
+    );
+  }
 
   useEffect(() => {
     if (!isSidebarOpen) {
@@ -132,12 +168,7 @@ function App() {
         }
 
         if (active && result) {
-          const loadedRows = result.rows.map((row) => ({
-            ...createEmptyRow(nextRowId.current++),
-            ...row,
-            salary: formatAmount(row.salary),
-            additionalPay: formatAmount(row.additionalPay),
-          }));
+          const loadedRows = createScheduleRows(result.rows);
           savedSchedule.current = {
             name: result.name,
             month: result.month,
@@ -174,6 +205,87 @@ function App() {
     setIsDirty(true);
     setSaveMessage("");
     setSaveError(false);
+  }
+
+  async function loadMonthSchedule(nextMonth) {
+    if (!nextMonth || nextMonth === month) {
+      return;
+    }
+
+    if (
+      hasUnsavedMonthData() &&
+      !window.confirm("Discard unsaved changes for this month?")
+    ) {
+      return;
+    }
+
+    const scheduleName = name.trim();
+    if (!scheduleName) {
+      const emptySchedule = {
+        name,
+        month: nextMonth,
+        advance: "",
+        rows: [],
+      };
+      savedSchedule.current = emptySchedule;
+      setMonth(nextMonth);
+      setAdvance("");
+      setRows([]);
+      setEditingRows(new Set());
+      setIsDirty(false);
+      setSaveMessage("No schedule saved for this month yet.");
+      setSaveError(false);
+      return;
+    }
+
+    const requestId = ++monthLoadRequest.current;
+    setIsLoading(true);
+    setSaveMessage(`Loading ${formatPrintMonth(nextMonth)}...`);
+    setSaveError(false);
+
+    try {
+      const query = new URLSearchParams({
+        name: scheduleName,
+        month: nextMonth,
+      });
+      const response = await fetch(`/api/schedules?${query}`);
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error ?? "Could not load the selected month.");
+      }
+
+      if (requestId !== monthLoadRequest.current) {
+        return;
+      }
+
+      const loadedSchedule = {
+        name: result?.name ?? name,
+        month: nextMonth,
+        advance: formatAmount(result?.advance),
+        rows: createScheduleRows(result?.rows ?? []),
+      };
+      savedSchedule.current = loadedSchedule;
+      setName(loadedSchedule.name);
+      setMonth(loadedSchedule.month);
+      setAdvance(loadedSchedule.advance);
+      setRows(loadedSchedule.rows);
+      setEditingRows(new Set());
+      setIsDirty(!result);
+      setSaveMessage(
+        result
+          ? "Loaded saved schedule."
+          : "No schedule saved for this month yet.",
+      );
+    } catch (error) {
+      if (requestId === monthLoadRequest.current) {
+        setSaveMessage(`Could not load the selected month: ${error.message}`);
+        setSaveError(true);
+      }
+    } finally {
+      if (requestId === monthLoadRequest.current) {
+        setIsLoading(false);
+      }
+    }
   }
 
   function addRow() {
@@ -407,11 +519,8 @@ function App() {
           <label className="schedule-field month-field">
             <span>Month:</span>
             <input
-              disabled={isLoading}
-              onChange={(event) => {
-                setMonth(event.target.value);
-                markChanged();
-              }}
+              disabled={isLoading || isSaving}
+              onChange={(event) => loadMonthSchedule(event.target.value)}
               required
               type="month"
               value={month}

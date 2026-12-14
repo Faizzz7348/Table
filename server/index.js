@@ -115,6 +115,36 @@ function readLoadingDate(value) {
   return value;
 }
 
+async function sendSchedule(schedule, response) {
+  if (!schedule) {
+    response.json(null);
+    return;
+  }
+
+  const rowsResult = await pool.query(
+    `SELECT
+       row_order AS "rowOrder",
+       loading_date::text AS "loadingDate",
+       truck_no AS "truckNo",
+       company,
+       location,
+       salary::text AS salary,
+       additional_pay::text AS "additionalPay",
+       remark
+     FROM loading_schedule_rows
+     WHERE schedule_id = $1
+     ORDER BY row_order`,
+    [schedule.id],
+  );
+
+  response.json({
+    name: schedule.name,
+    month: schedule.month,
+    advance: schedule.advance,
+    rows: rowsResult.rows,
+  });
+}
+
 app.get("/api/schedules/latest", requireDatabase, async (_request, response, next) => {
   try {
     const scheduleResult = await pool.query(
@@ -125,33 +155,34 @@ app.get("/api/schedules/latest", requireDatabase, async (_request, response, nex
     );
     const schedule = scheduleResult.rows[0];
 
-    if (!schedule) {
-      response.json(null);
+    await sendSchedule(schedule, response);
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get("/api/schedules", requireDatabase, async (request, response, next) => {
+  try {
+    const name = request.query.name;
+    const month = request.query.month;
+
+    if (typeof name !== "string" || !name.trim() || name.length > 200) {
+      response.status(400).json({ error: "Name is required to load a schedule." });
+      return;
+    }
+    if (!isValidMonth(month)) {
+      response.status(400).json({ error: "Choose a valid month to load a schedule." });
       return;
     }
 
-    const rowsResult = await pool.query(
-      `SELECT
-         row_order AS "rowOrder",
-         loading_date::text AS "loadingDate",
-         truck_no AS "truckNo",
-         company,
-         location,
-         salary::text AS salary,
-         additional_pay::text AS "additionalPay",
-         remark
-       FROM loading_schedule_rows
-       WHERE schedule_id = $1
-       ORDER BY row_order`,
-      [schedule.id],
+    const scheduleResult = await pool.query(
+      `SELECT id, name, month, advance::text AS advance
+       FROM loading_schedules
+       WHERE name = $1 AND month = $2`,
+      [name.trim(), month],
     );
 
-    response.json({
-      name: schedule.name,
-      month: schedule.month,
-      advance: schedule.advance,
-      rows: rowsResult.rows,
-    });
+    await sendSchedule(scheduleResult.rows[0], response);
   } catch (error) {
     next(error);
   }

@@ -973,6 +973,11 @@ td.date-cell .date-input.is-editing + .print-date {
     line-height: 1.2;
   }
 
+  td input::placeholder,
+  td textarea::placeholder {
+    color: transparent;
+  }
+
   .date-input,
   .money-input {
     min-width: 0;
