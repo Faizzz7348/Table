@@ -87,12 +87,6 @@ h1 {
   white-space: nowrap;
 }
 
-.header-actions {
-  display: flex;
-  flex-shrink: 0;
-  gap: 8px;
-}
-
 .nav-menu-toggle {
   display: inline-flex;
   width: 36px;
@@ -201,10 +195,10 @@ h1 {
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 1px solid #15803d;
+  border: 1px solid #bbf7d0;
   border-radius: 9px;
-  background: #15803d;
-  color: #fff;
+  background: #dcfce7;
+  color: #15803d;
   font: inherit;
   font-size: 0.85rem;
   font-weight: 650;
@@ -213,7 +207,7 @@ h1 {
 }
 
 .print-button:hover {
-  background: #166534;
+  background: #bbf7d0;
 }
 
 .add-row {
@@ -223,10 +217,10 @@ h1 {
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 0;
+  border: 1px solid #bfdbfe;
   border-radius: 9px;
-  background: #2563eb;
-  color: #fff;
+  background: #dbeafe;
+  color: #2563eb;
   font: inherit;
   font-size: 0.85rem;
   font-weight: 650;
@@ -238,7 +232,7 @@ h1 {
 
 .add-row:hover {
   transform: translateY(-1px);
-  background: #1d4ed8;
+  background: #bfdbfe;
 }
 
 .add-row:focus-visible,
@@ -265,6 +259,13 @@ textarea:focus-visible {
   border-radius: 12px;
   background: #fff;
   box-shadow: 0 8px 24px rgb(15 23 42 / 4%);
+}
+
+.table-toolbar {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding: 12px 16px 16px;
 }
 
 .schedule-details {
@@ -720,10 +721,6 @@ td.date-cell .date-input.is-editing + .print-date {
     padding: 5px 14px;
   }
 
-  .header-actions {
-    gap: 6px;
-  }
-
   .save-actions {
     right: 16px;
     bottom: 16px;
@@ -741,6 +738,14 @@ td.date-cell .date-input.is-editing + .print-date {
     column-gap: 16px;
     row-gap: 12px;
     padding: 14px 14px 20px;
+  }
+
+  .table-footer {
+    flex-wrap: wrap;
+  }
+
+  .save-status {
+    flex-basis: 100%;
   }
 }
 
@@ -782,7 +787,8 @@ td.date-cell .date-input.is-editing + .print-date {
 
   .eyebrow,
   .subtitle,
-  .header-actions,
+  .table-toolbar,
+  .add-row,
   .save-actions,
   .save-status,
   .action-column {

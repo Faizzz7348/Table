@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 
 const fields = [
-  { name: "loadingDate", label: "Load Time", type: "date", className: "date-input" },
+  { name: "loadingDate", label: "Load Date", type: "date", className: "date-input" },
   { name: "truckNo", label: "Truck No", placeholder: "e.g. ABC 1234" },
   { name: "company", label: "Company", placeholder: "Company name" },
   { name: "location", label: "Location", placeholder: "Loading location" },
@@ -340,50 +340,6 @@ function App() {
           </button>
           <span className="nav-title">Loading Schedule</span>
         </div>
-        <div className="header-actions">
-          <button
-            aria-label="Print schedule"
-            className="print-button"
-            onClick={() => window.print()}
-            title="Print"
-            type="button"
-          >
-            <svg
-              aria-hidden="true"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth="1.8"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2m-10-3h10v7H7v-7Z"
-              />
-            </svg>
-          </button>
-          <button
-            aria-label="Add row"
-            className="add-row"
-            onClick={addRow}
-            title="Add row"
-            type="button"
-          >
-            <svg
-              aria-hidden="true"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 5v14m-7-7h14"
-              />
-            </svg>
-          </button>
-        </div>
       </header>
       <div className="sidebar-overlay" hidden={!isSidebarOpen}>
         <button
@@ -480,6 +436,50 @@ function App() {
               RM {formatAmount(advance) || "0"}
             </span>
           </label>
+        </div>
+        <div className="table-toolbar">
+          <button
+            aria-label="Print schedule"
+            className="print-button"
+            onClick={() => window.print()}
+            title="Print schedule"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth="1.8"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2m-10-3h10v7H7v-7Z"
+              />
+            </svg>
+          </button>
+          <button
+            aria-label="Add row"
+            className="add-row"
+            onClick={addRow}
+            title="Add row"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M12 5v14m-7-7h14"
+              />
+            </svg>
+          </button>
         </div>
         <div className="table-scroll">
           <table>
