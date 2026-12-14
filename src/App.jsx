@@ -21,6 +21,24 @@ const fields = [
   },
 ];
 
+const taskFieldsByFormat = {
+  proton: [
+    { name: "loadDate", label: "Load Date", type: "date" },
+    { name: "loadPlace", label: "Load Place", maxLength: 500 },
+    { name: "loadCapacity", label: "Load Capacity", maxLength: 200 },
+    { name: "deliveryDate", label: "Delivery Date", type: "date" },
+    { name: "truckNo", label: "Truck No", maxLength: 500 },
+    { name: "state", label: "State", maxLength: 500 },
+  ],
+  tf: [
+    { name: "loadDate", label: "Load Date", type: "date" },
+    { name: "vendor", label: "Vendor", maxLength: 500 },
+    { name: "company", label: "Company", maxLength: 500 },
+    { name: "truckNo", label: "Truck No", maxLength: 500 },
+    { name: "state", label: "State", maxLength: 500 },
+  ],
+};
+
 function createEmptyRow(id) {
   return {
     id,
@@ -32,7 +50,63 @@ function createEmptyRow(id) {
     location: "",
     salary: "",
     additionalPay: "",
+    task: createEmptyTask(),
     remark: "",
+  };
+}
+
+function createEmptyTask() {
+  return {
+    format: "proton",
+    loadDate: "",
+    loadPlace: "",
+    loadCapacity: "",
+    deliveryDate: "",
+    vendor: "",
+    company: "",
+    truckNo: "",
+    state: "",
+    routes: "",
+    routeItems: [""],
+    totalDO: "",
+  };
+}
+
+function parseTask(value) {
+  if (!value) {
+    return createEmptyTask();
+  }
+
+  let parsedTask;
+  try {
+    parsedTask = JSON.parse(value);
+  } catch {
+    return { ...createEmptyTask(), routeItems: [value] };
+  }
+
+  if (!parsedTask || typeof parsedTask !== "object" || Array.isArray(parsedTask)) {
+    return { ...createEmptyTask(), routeItems: [value] };
+  }
+
+  const routeItems = Array.isArray(parsedTask.routeItems)
+    ? parsedTask.routeItems.filter((item) => typeof item === "string")
+    : [];
+
+  return {
+    format: parsedTask.format === "tf" ? "tf" : "proton",
+    loadDate: typeof parsedTask.loadDate === "string" ? parsedTask.loadDate : "",
+    loadPlace: typeof parsedTask.loadPlace === "string" ? parsedTask.loadPlace : "",
+    loadCapacity:
+      typeof parsedTask.loadCapacity === "string" ? parsedTask.loadCapacity : "",
+    deliveryDate:
+      typeof parsedTask.deliveryDate === "string" ? parsedTask.deliveryDate : "",
+    vendor: typeof parsedTask.vendor === "string" ? parsedTask.vendor : "",
+    company: typeof parsedTask.company === "string" ? parsedTask.company : "",
+    truckNo: typeof parsedTask.truckNo === "string" ? parsedTask.truckNo : "",
+    state: typeof parsedTask.state === "string" ? parsedTask.state : "",
+    routes: typeof parsedTask.routes === "string" ? parsedTask.routes : "",
+    routeItems: routeItems.length ? routeItems : [""],
+    totalDO: typeof parsedTask.totalDO === "string" ? parsedTask.totalDO : "",
   };
 }
 
@@ -102,6 +176,8 @@ function App() {
   const [saveMessage, setSaveMessage] = useState("");
   const [saveError, setSaveError] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [taskModalRowId, setTaskModalRowId] = useState(null);
+  const [taskDraft, setTaskDraft] = useState(createEmptyTask);
   const nextRowId = useRef(1);
   const changeVersion = useRef(0);
   const monthLoadRequest = useRef(0);
@@ -114,6 +190,7 @@ function App() {
   const totalSalary = sumAmounts(rows, "salary");
   const totalAdditionalPay = sumAmounts(rows, "additionalPay");
   const subtotal = totalSalary + totalAdditionalPay;
+  const taskModalIsEditable = editingRows.has(taskModalRowId);
 
   function createScheduleRows(scheduleRows) {
     let parentId = null;
@@ -124,6 +201,7 @@ function App() {
         parentId: row.isSubRow ? parentId : null,
         salary: formatAmount(row.salary),
         additionalPay: formatAmount(row.additionalPay),
+        task: parseTask(row.task),
       };
       if (!createdRow.isSubRow) {
         parentId = createdRow.id;
@@ -141,6 +219,7 @@ function App() {
       "location",
       "salary",
       "additionalPay",
+      "task",
       "remark",
     ];
 
@@ -172,6 +251,21 @@ function App() {
     window.addEventListener("keydown", closeSidebarOnEscape);
     return () => window.removeEventListener("keydown", closeSidebarOnEscape);
   }, [isSidebarOpen]);
+
+  useEffect(() => {
+    if (taskModalRowId === null) {
+      return undefined;
+    }
+
+    function closeTaskModalOnEscape(event) {
+      if (event.key === "Escape") {
+        setTaskModalRowId(null);
+      }
+    }
+
+    window.addEventListener("keydown", closeTaskModalOnEscape);
+    return () => window.removeEventListener("keydown", closeTaskModalOnEscape);
+  }, [taskModalRowId]);
 
   useEffect(() => {
     let active = true;
@@ -372,6 +466,55 @@ function App() {
     markChanged();
   }
 
+  function openTaskModal(row) {
+    setTaskDraft({ ...row.task, routeItems: [...row.task.routeItems] });
+    setTaskModalRowId(row.id);
+  }
+
+  function updateTaskDraft(field, value) {
+    setTaskDraft((currentTask) => ({ ...currentTask, [field]: value }));
+  }
+
+  function updateTaskRoute(index, value) {
+    setTaskDraft((currentTask) => ({
+      ...currentTask,
+      routeItems: currentTask.routeItems.map((route, routeIndex) =>
+        routeIndex === index ? value : route,
+      ),
+    }));
+  }
+
+  function addTaskRoute() {
+    setTaskDraft((currentTask) => ({
+      ...currentTask,
+      routeItems: [...currentTask.routeItems, ""],
+    }));
+  }
+
+  function removeTaskRoute(index) {
+    setTaskDraft((currentTask) => ({
+      ...currentTask,
+      routeItems: currentTask.routeItems.filter(
+        (_route, routeIndex) => routeIndex !== index,
+      ),
+    }));
+  }
+
+  function saveTaskDraft() {
+    const row = rows.find((entry) => entry.id === taskModalRowId);
+    if (
+      taskModalIsEditable &&
+      row &&
+      JSON.stringify(row.task) !== JSON.stringify(taskDraft)
+    ) {
+      updateRow(row.id, "task", {
+        ...taskDraft,
+        routeItems: taskDraft.routeItems.length ? taskDraft.routeItems : [""],
+      });
+    }
+    setTaskModalRowId(null);
+  }
+
   function moveRow(index, direction) {
     setRows((currentRows) => {
       const row = currentRows[index];
@@ -467,7 +610,10 @@ function App() {
         body: JSON.stringify({
           ...saveSnapshot,
           rows: saveSnapshot.rows.map(
-            ({ id: _id, parentId: _parentId, ...row }) => row,
+            ({ id: _id, parentId: _parentId, ...row }) => ({
+              ...row,
+              task: JSON.stringify(row.task),
+            }),
           ),
         }),
       });
@@ -681,6 +827,7 @@ function App() {
               <col className="print-col-location" />
               <col className="print-col-salary" />
               <col className="print-col-additional-pay" />
+              <col className="task-column" />
               <col className="print-col-remark" />
               <col className="action-column" />
             </colgroup>
@@ -692,6 +839,9 @@ function App() {
                     {field.label}
                   </th>
                 ))}
+                <th className="screen-only task-column" scope="col">
+                  TASK
+                </th>
                 <th scope="col">Remark</th>
                 <th className="screen-only action-column" scope="col">
                   Action
@@ -701,7 +851,10 @@ function App() {
             <tbody>
               {rows.length === 0 ? (
                 <tr>
-                  <td className="empty-state" colSpan={8}>
+                  <td className="empty-state screen-only" colSpan={9}>
+                    No schedule entries yet. Select “Add row” to get started.
+                  </td>
+                  <td className="empty-state print-only" colSpan={8}>
                     No schedule entries yet. Select “Add row” to get started.
                   </td>
                   <td className="screen-only action-column" />
@@ -760,6 +913,31 @@ function App() {
                         </td>
                       );
                     })}
+                    <td className="screen-only task-column">
+                      <button
+                        aria-label={`View task details for row ${index + 1}`}
+                        className="task-view-button"
+                        disabled={isLoading}
+                        onClick={() => openTaskModal(row)}
+                        title="View task details"
+                        type="button"
+                      >
+                        <svg
+                          aria-hidden="true"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <circle cx="12" cy="12" r="9" />
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M12 11v5m0-8h.01"
+                          />
+                        </svg>
+                      </button>
+                    </td>
                     <td>
                       <textarea
                         aria-label="Remark"
@@ -903,6 +1081,7 @@ function App() {
                 </th>
                 <td>{formatAmount(totalSalary) || "0"}</td>
                 <td>{formatAmount(totalAdditionalPay) || "0"}</td>
+                <td className="screen-only task-column" />
                 <td />
                 <td className="action-column" />
               </tr>
@@ -923,6 +1102,168 @@ function App() {
           </span>
         </footer>
       </section>
+      {taskModalRowId !== null && (
+        <div
+          className="task-modal-overlay"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              setTaskModalRowId(null);
+            }
+          }}
+        >
+          <section
+            aria-labelledby="task-modal-title"
+            aria-modal="true"
+            className="task-modal"
+            role="dialog"
+          >
+            <div className="task-modal-heading">
+              <h2 id="task-modal-title">
+                {taskDraft.format === "tf" ? "Task TF" : "Task Proton"}
+              </h2>
+              {taskModalIsEditable && (
+                <label className="task-format-control">
+                  <span>Format:</span>
+                  <select
+                    className="task-format-select"
+                    onChange={(event) =>
+                      updateTaskDraft("format", event.target.value)
+                    }
+                    value={taskDraft.format}
+                  >
+                    <option value="proton">Task Proton</option>
+                    <option value="tf">Task TF</option>
+                  </select>
+                </label>
+              )}
+            </div>
+            {taskModalIsEditable ? (
+              <div className="task-form">
+                {taskFieldsByFormat[taskDraft.format].map((field) => (
+                  <label className="task-modal-field" key={field.name}>
+                    <span>{field.label}:</span>
+                    <input
+                      className="task-form-input"
+                      maxLength={field.maxLength}
+                      onChange={(event) =>
+                        updateTaskDraft(field.name, event.target.value)
+                      }
+                      type={field.type ?? "text"}
+                      value={taskDraft[field.name]}
+                    />
+                  </label>
+                ))}
+                <label className="task-modal-field">
+                  <span>Routes:</span>
+                  <input
+                    className="task-form-input"
+                    maxLength={1000}
+                    onChange={(event) =>
+                      updateTaskDraft("routes", event.target.value)
+                    }
+                    type="text"
+                    value={taskDraft.routes}
+                  />
+                </label>
+                <div className="task-routes-section">
+                  <ol aria-label="Task list" className="task-routes-list">
+                    {taskDraft.routeItems.map((route, index) => (
+                      <li className="task-route-item" key={index}>
+                        <span aria-hidden="true">{index + 1}.</span>
+                        <input
+                          aria-label={`Task list item ${index + 1}`}
+                          className="task-form-input"
+                          maxLength={1000}
+                          onChange={(event) =>
+                            updateTaskRoute(index, event.target.value)
+                          }
+                          type="text"
+                          value={route}
+                        />
+                        {taskDraft.routeItems.length > 1 && (
+                          <button
+                            aria-label={`Remove task list item ${index + 1}`}
+                            className="task-route-remove"
+                            onClick={() => removeTaskRoute(index)}
+                            type="button"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                  <button
+                    className="task-route-add"
+                    onClick={addTaskRoute}
+                    type="button"
+                  >
+                    + Add item
+                  </button>
+                </div>
+                <label className="task-modal-field task-total-do">
+                  <span>Total DO:</span>
+                  <input
+                    className="task-form-input"
+                    maxLength={200}
+                    onChange={(event) =>
+                      updateTaskDraft("totalDO", event.target.value)
+                    }
+                    type="text"
+                    value={taskDraft.totalDO}
+                  />
+                </label>
+              </div>
+            ) : (
+              <div className="task-view">
+                {[
+                  ...taskFieldsByFormat[taskDraft.format].map((field) => [
+                    `${field.label}:`,
+                    taskDraft[field.name],
+                  ]),
+                  ["Routes:", taskDraft.routes],
+                ].map(([label, value]) => (
+                  <div className="task-view-row" key={label}>
+                    <span>{label}</span>
+                    <span>{value || "—"}</span>
+                  </div>
+                ))}
+                {taskDraft.routeItems.some((route) => route.trim()) && (
+                  <ol className="task-view-list">
+                    {taskDraft.routeItems
+                      .filter((route) => route.trim())
+                      .map((route, index) => (
+                        <li key={`${route}-${index}`}>{route}</li>
+                      ))}
+                  </ol>
+                )}
+                <div className="task-view-row task-view-total-do">
+                  <span>Total DO:</span>
+                  <span>{taskDraft.totalDO || "—"}</span>
+                </div>
+              </div>
+            )}
+            <div className="task-modal-actions">
+              {taskModalIsEditable && (
+                <button
+                  className="task-modal-cancel"
+                  onClick={() => setTaskModalRowId(null)}
+                  type="button"
+                >
+                  Cancel
+                </button>
+              )}
+              <button
+                className="task-modal-save"
+                onClick={saveTaskDraft}
+                type="button"
+              >
+                {taskModalIsEditable ? "Done" : "Close"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
       {isDirty && (
         <div className="save-actions">
           <button

@@ -42,6 +42,7 @@ const initializeSchema = pool
           location TEXT NOT NULL DEFAULT '',
           salary NUMERIC(12, 2),
           additional_pay NUMERIC(12, 2),
+          task TEXT NOT NULL DEFAULT '',
           remark TEXT NOT NULL DEFAULT '',
           is_sub_row BOOLEAN NOT NULL DEFAULT FALSE,
           CONSTRAINT loading_schedule_rows_order_key UNIQUE (schedule_id, row_order)
@@ -52,6 +53,12 @@ const initializeSchema = pool
         pool.query(`
           ALTER TABLE loading_schedule_rows
             ADD COLUMN IF NOT EXISTS is_sub_row BOOLEAN NOT NULL DEFAULT FALSE;
+        `),
+      )
+      .then(() =>
+        pool.query(`
+          ALTER TABLE loading_schedule_rows
+            ADD COLUMN IF NOT EXISTS task TEXT NOT NULL DEFAULT '';
         `),
       )
       .then(() => null)
@@ -137,6 +144,7 @@ async function sendSchedule(schedule, response) {
        location,
        salary::text AS salary,
        additional_pay::text AS "additionalPay",
+       task,
        remark,
        is_sub_row AS "isSubRow"
      FROM loading_schedule_rows
@@ -231,6 +239,7 @@ app.put("/api/schedules", requireDatabase, async (request, response, next) => {
         location: readText(row?.location ?? "", "Location"),
         salary: readAmount(row?.salary, "Salary"),
         additionalPay: readAmount(row?.additionalPay, "Additional Pay"),
+        task: readText(row?.task ?? "", "Task", 50000),
         remark: readText(row?.remark ?? "", "Remark", 5000),
         isSubRow: row?.isSubRow ?? false,
       };
@@ -267,9 +276,9 @@ app.put("/api/schedules", requireDatabase, async (request, response, next) => {
       await client.query(
         `INSERT INTO loading_schedule_rows (
            schedule_id, row_order, loading_date, truck_no, company,
-           location, salary, additional_pay, remark, is_sub_row
+           location, salary, additional_pay, task, remark, is_sub_row
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
         [
           scheduleId,
           index + 1,
@@ -279,6 +288,7 @@ app.put("/api/schedules", requireDatabase, async (request, response, next) => {
           row.location,
           row.salary,
           row.additionalPay,
+          row.task,
           row.remark,
           row.isSubRow,
         ],
