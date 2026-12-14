@@ -105,6 +105,7 @@ function App() {
   });
   const totalSalary = sumAmounts(rows, "salary");
   const totalAdditionalPay = sumAmounts(rows, "additionalPay");
+  const subtotal = totalSalary + totalAdditionalPay;
 
   function createScheduleRows(scheduleRows) {
     return scheduleRows.map((row) => ({
@@ -545,6 +546,12 @@ function App() {
               RM {formatAmount(advance) || "0"}
             </span>
           </label>
+          <div className="schedule-field subtotal-field">
+            <span>Subtotal:</span>
+            <span className="schedule-print-value">
+              RM {formatAmount(subtotal) || "0"}
+            </span>
+          </div>
         </div>
         <div className="table-toolbar">
           <button
