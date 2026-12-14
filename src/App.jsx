@@ -776,6 +776,7 @@ function App() {
                         tabIndex={editingRows.has(row.id) ? 0 : -1}
                         value={row.remark}
                       />
+                      <span className="print-remark">{row.remark}</span>
                     </td>
                     <td className="screen-only action-column">
                       <div className="row-actions">

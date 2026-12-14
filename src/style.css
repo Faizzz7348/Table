@@ -579,7 +579,8 @@ td.date-cell .print-date {
 }
 
 .print-date,
-.print-amount {
+.print-amount,
+.print-remark {
   display: none;
 }
 
@@ -757,7 +758,7 @@ td.date-cell .date-input.is-editing + .print-date {
 
 @page {
   size: A4 landscape;
-  margin: 10mm;
+  margin: 10mm 3mm;
 }
 
 @media print {
@@ -950,6 +951,11 @@ td.date-cell .date-input.is-editing + .print-date {
     line-height: 1.2;
   }
 
+  tbody td:nth-child(8),
+  tbody td:nth-child(8) .remark-field {
+    text-align: center;
+  }
+
   th:first-child,
   td:first-child {
     padding-right: 0.5mm;
@@ -994,13 +1000,23 @@ td.date-cell .date-input.is-editing + .print-date {
   }
 
   td .date-input,
-  td .money-input {
+  td .money-input,
+  td .remark-field {
     display: none;
   }
 
   td .print-date,
   td .print-amount {
     display: block;
+  }
+
+  td .print-remark {
+    display: flex;
+    min-height: 7.5mm;
+    align-items: center;
+    justify-content: center;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
   }
 
   td.date-cell .date-input.is-editing + .print-date {
