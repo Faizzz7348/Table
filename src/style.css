@@ -783,6 +783,13 @@ td.date-cell .date-input.is-editing + .print-date {
   font-size: 1.2rem;
 }
 
+.task-modal-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.task-copy-button,
 .task-screenshot-button {
   display: grid;
   width: 40px;
@@ -795,22 +802,26 @@ td.date-cell .date-input.is-editing + .print-date {
   cursor: pointer;
 }
 
+.task-copy-button:hover:not(:disabled),
 .task-screenshot-button:hover:not(:disabled) {
   border-color: #93c5fd;
   background: #eff6ff;
   color: #2563eb;
 }
 
+.task-copy-button:focus-visible,
 .task-screenshot-button:focus-visible {
   outline: 3px solid #93c5fd;
   outline-offset: 2px;
 }
 
+.task-copy-button:disabled,
 .task-screenshot-button:disabled {
   cursor: wait;
   opacity: 0.7;
 }
 
+.task-copy-button svg,
 .task-screenshot-button svg {
   width: 21px;
   height: 21px;
@@ -971,6 +982,12 @@ td.date-cell .date-input.is-editing + .print-date {
 .task-screenshot-error {
   margin-right: auto;
   color: #b91c1c;
+  font-size: 0.82rem;
+}
+
+.task-copy-status {
+  margin-right: auto;
+  color: #15803d;
   font-size: 0.82rem;
 }
 

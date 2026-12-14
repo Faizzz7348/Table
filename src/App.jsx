@@ -182,6 +182,8 @@ function App() {
   const [isCapturingTaskScreenshot, setIsCapturingTaskScreenshot] =
     useState(false);
   const [taskScreenshotError, setTaskScreenshotError] = useState("");
+  const [taskCopyStatus, setTaskCopyStatus] = useState("");
+  const [taskCopyError, setTaskCopyError] = useState(false);
   const nextRowId = useRef(1);
   const changeVersion = useRef(0);
   const monthLoadRequest = useRef(0);
@@ -474,7 +476,32 @@ function App() {
   function openTaskModal(row) {
     setTaskDraft({ ...row.task, routeItems: [...row.task.routeItems] });
     setTaskScreenshotError("");
+    setTaskCopyStatus("");
+    setTaskCopyError(false);
     setTaskModalRowId(row.id);
+  }
+
+  async function copyTaskText() {
+    const lines = taskFieldsByFormat[taskDraft.format].map(
+      (field) => `${field.label}: ${taskDraft[field.name] || "—"}`,
+    );
+    lines.push(`Routes: ${taskDraft.routes || "—"}`);
+    const routes = taskDraft.routeItems.filter((route) => route.trim());
+    if (routes.length) {
+      lines.push("", ...routes.map((route, index) => `${index + 1}. ${route}`));
+    }
+    lines.push(`Total DO: ${taskDraft.totalDO || "—"}`);
+
+    setTaskCopyStatus("");
+    setTaskCopyError(false);
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      setTaskCopyStatus("Task text copied to clipboard.");
+    } catch (error) {
+      console.error("Task text copy failed:", error);
+      setTaskCopyStatus("Unable to copy task text. Please try again.");
+      setTaskCopyError(true);
+    }
   }
 
   async function downloadTaskScreenshot() {
@@ -1172,29 +1199,54 @@ function App() {
                 {taskDraft.format === "tf" ? "Task TF" : "Task Proton"}
               </h2>
               {!taskModalIsEditable && (
-                <button
-                  aria-label="Download task screenshot"
-                  className="task-screenshot-button"
-                  data-html2canvas-ignore="true"
-                  disabled={isCapturingTaskScreenshot}
-                  onClick={downloadTaskScreenshot}
-                  title="Download task screenshot"
-                  type="button"
-                >
-                  <svg
-                    aria-hidden="true"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
+                <div className="task-modal-heading-actions">
+                  <button
+                    aria-label="Copy task text"
+                    className="task-copy-button"
+                    data-html2canvas-ignore="true"
+                    onClick={copyTaskText}
+                    title="Copy task text"
+                    type="button"
                   >
-                    <path
-                      d="M4 8.5h3l1.5-2h7l1.5 2h3v10H4v-10Z"
-                      strokeLinejoin="round"
-                    />
-                    <circle cx="12" cy="13.5" r="3.25" />
-                  </svg>
-                </button>
+                    <svg
+                      aria-hidden="true"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                    >
+                      <rect height="13" rx="2" width="11" x="8" y="8" />
+                      <path
+                        d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    aria-label="Download task screenshot"
+                    className="task-screenshot-button"
+                    data-html2canvas-ignore="true"
+                    disabled={isCapturingTaskScreenshot}
+                    onClick={downloadTaskScreenshot}
+                    title="Download task screenshot"
+                    type="button"
+                  >
+                    <svg
+                      aria-hidden="true"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                    >
+                      <path
+                        d="M4 8.5h3l1.5-2h7l1.5 2h3v10H4v-10Z"
+                        strokeLinejoin="round"
+                      />
+                      <circle cx="12" cy="13.5" r="3.25" />
+                    </svg>
+                  </button>
+                </div>
               )}
               {taskModalIsEditable && (
                 <label className="task-format-control">
@@ -1318,7 +1370,7 @@ function App() {
                 </div>
               </div>
             )}
-            {(taskModalIsEditable || taskScreenshotError) && (
+            {(taskModalIsEditable || taskScreenshotError || taskCopyStatus) && (
               <div className="task-modal-actions">
                 {taskScreenshotError && (
                   <span
@@ -1327,6 +1379,19 @@ function App() {
                     role="status"
                   >
                     {taskScreenshotError}
+                  </span>
+                )}
+                {taskCopyStatus && (
+                  <span
+                    className={
+                      taskCopyError
+                        ? "task-screenshot-error"
+                        : "task-copy-status"
+                    }
+                    data-html2canvas-ignore="true"
+                    role="status"
+                  >
+                    {taskCopyStatus}
                   </span>
                 )}
                 {taskModalIsEditable && (
