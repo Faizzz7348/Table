@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import html2canvas from "html2canvas";
 
 const fields = [
   { name: "loadingDate", label: "Load Date", type: "date", className: "date-input" },
@@ -178,9 +179,13 @@ function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [taskModalRowId, setTaskModalRowId] = useState(null);
   const [taskDraft, setTaskDraft] = useState(createEmptyTask);
+  const [isCapturingTaskScreenshot, setIsCapturingTaskScreenshot] =
+    useState(false);
+  const [taskScreenshotError, setTaskScreenshotError] = useState("");
   const nextRowId = useRef(1);
   const changeVersion = useRef(0);
   const monthLoadRequest = useRef(0);
+  const taskModalRef = useRef(null);
   const savedSchedule = useRef({
     name: "",
     month: initialMonth,
@@ -468,7 +473,51 @@ function App() {
 
   function openTaskModal(row) {
     setTaskDraft({ ...row.task, routeItems: [...row.task.routeItems] });
+    setTaskScreenshotError("");
     setTaskModalRowId(row.id);
+  }
+
+  async function downloadTaskScreenshot() {
+    if (!taskModalRef.current) {
+      return;
+    }
+
+    let downloadUrl;
+    let downloadLink;
+    setIsCapturingTaskScreenshot(true);
+    setTaskScreenshotError("");
+    try {
+      const canvas = await html2canvas(taskModalRef.current, {
+        backgroundColor: "#fff",
+        scale: Math.min(window.devicePixelRatio || 1, 2),
+      });
+      const blob = await new Promise((resolve, reject) => {
+        canvas.toBlob((result) => {
+          if (result) {
+            resolve(result);
+          } else {
+            reject(new Error("The browser could not encode the screenshot."));
+          }
+        }, "image/png");
+      });
+      downloadUrl = URL.createObjectURL(blob);
+      downloadLink = document.createElement("a");
+      const date = new Date().toISOString().slice(0, 10);
+      downloadLink.download = `task-${taskDraft.format}-${date}.png`;
+      downloadLink.href = downloadUrl;
+      downloadLink.style.display = "none";
+      document.body.append(downloadLink);
+      downloadLink.click();
+    } catch (error) {
+      console.error("Task screenshot failed:", error);
+      setTaskScreenshotError("Unable to create screenshot. Please try again.");
+    } finally {
+      downloadLink?.remove();
+      if (downloadUrl) {
+        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+      }
+      setIsCapturingTaskScreenshot(false);
+    }
   }
 
   function updateTaskDraft(field, value) {
@@ -1115,12 +1164,38 @@ function App() {
             aria-labelledby="task-modal-title"
             aria-modal="true"
             className="task-modal"
+            ref={taskModalRef}
             role="dialog"
           >
             <div className="task-modal-heading">
               <h2 id="task-modal-title">
                 {taskDraft.format === "tf" ? "Task TF" : "Task Proton"}
               </h2>
+              {!taskModalIsEditable && (
+                <button
+                  aria-label="Download task screenshot"
+                  className="task-screenshot-button"
+                  data-html2canvas-ignore="true"
+                  disabled={isCapturingTaskScreenshot}
+                  onClick={downloadTaskScreenshot}
+                  title="Download task screenshot"
+                  type="button"
+                >
+                  <svg
+                    aria-hidden="true"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                  >
+                    <path
+                      d="M4 8.5h3l1.5-2h7l1.5 2h3v10H4v-10Z"
+                      strokeLinejoin="round"
+                    />
+                    <circle cx="12" cy="13.5" r="3.25" />
+                  </svg>
+                </button>
+              )}
               {taskModalIsEditable && (
                 <label className="task-format-control">
                   <span>Format:</span>
@@ -1243,24 +1318,37 @@ function App() {
                 </div>
               </div>
             )}
-            <div className="task-modal-actions">
-              {taskModalIsEditable && (
-                <button
-                  className="task-modal-cancel"
-                  onClick={() => setTaskModalRowId(null)}
-                  type="button"
-                >
-                  Cancel
-                </button>
-              )}
-              <button
-                className="task-modal-save"
-                onClick={saveTaskDraft}
-                type="button"
-              >
-                {taskModalIsEditable ? "Done" : "Close"}
-              </button>
-            </div>
+            {(taskModalIsEditable || taskScreenshotError) && (
+              <div className="task-modal-actions">
+                {taskScreenshotError && (
+                  <span
+                    className="task-screenshot-error"
+                    data-html2canvas-ignore="true"
+                    role="status"
+                  >
+                    {taskScreenshotError}
+                  </span>
+                )}
+                {taskModalIsEditable && (
+                  <>
+                    <button
+                      className="task-modal-cancel"
+                      onClick={() => setTaskModalRowId(null)}
+                      type="button"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      className="task-modal-save"
+                      onClick={saveTaskDraft}
+                      type="button"
+                    >
+                      Done
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           </section>
         </div>
       )}

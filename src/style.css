@@ -754,6 +754,8 @@ td.date-cell .date-input.is-editing + .print-date {
   place-items: center;
   padding: 20px;
   background: rgb(15 23 42 / 45%);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
 }
 
 .task-modal {
@@ -779,6 +781,39 @@ td.date-cell .date-input.is-editing + .print-date {
   margin: 0;
   color: #172033;
   font-size: 1.2rem;
+}
+
+.task-screenshot-button {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+}
+
+.task-screenshot-button:hover:not(:disabled) {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.task-screenshot-button:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.task-screenshot-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.task-screenshot-button svg {
+  width: 21px;
+  height: 21px;
 }
 
 .task-format-control {
@@ -927,9 +962,16 @@ td.date-cell .date-input.is-editing + .print-date {
 
 .task-modal-actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: 10px;
   margin-top: 20px;
+}
+
+.task-screenshot-error {
+  margin-right: auto;
+  color: #b91c1c;
+  font-size: 0.82rem;
 }
 
 .task-modal-cancel,
