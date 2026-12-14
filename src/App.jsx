@@ -24,6 +24,8 @@ const fields = [
 function createEmptyRow(id) {
   return {
     id,
+    isSubRow: false,
+    parentId: null,
     loadingDate: "",
     truckNo: "",
     company: "",
@@ -114,12 +116,20 @@ function App() {
   const subtotal = totalSalary + totalAdditionalPay;
 
   function createScheduleRows(scheduleRows) {
-    return scheduleRows.map((row) => ({
-      ...createEmptyRow(nextRowId.current++),
-      ...row,
-      salary: formatAmount(row.salary),
-      additionalPay: formatAmount(row.additionalPay),
-    }));
+    let parentId = null;
+    return scheduleRows.map((row) => {
+      const createdRow = {
+        ...createEmptyRow(nextRowId.current++),
+        ...row,
+        parentId: row.isSubRow ? parentId : null,
+        salary: formatAmount(row.salary),
+        additionalPay: formatAmount(row.additionalPay),
+      };
+      if (!createdRow.isSubRow) {
+        parentId = createdRow.id;
+      }
+      return createdRow;
+    });
   }
 
   function hasUnsavedMonthData() {
@@ -302,6 +312,36 @@ function App() {
     markChanged();
   }
 
+  function addSubRow(parentId) {
+    const newRow = {
+      ...createEmptyRow(nextRowId.current++),
+      isSubRow: true,
+      parentId,
+    };
+    setRows((currentRows) => {
+      const parentIndex = currentRows.findIndex((row) => row.id === parentId);
+      if (parentIndex === -1) {
+        return currentRows;
+      }
+
+      newRow.loadingDate = currentRows[parentIndex].loadingDate;
+      let insertIndex = parentIndex + 1;
+      while (
+        insertIndex < currentRows.length &&
+        currentRows[insertIndex].parentId === parentId
+      ) {
+        insertIndex += 1;
+      }
+      return [
+        ...currentRows.slice(0, insertIndex),
+        newRow,
+        ...currentRows.slice(insertIndex),
+      ];
+    });
+    setEditingRows((currentRows) => new Set(currentRows).add(newRow.id));
+    markChanged();
+  }
+
   function toggleRowEditing(id) {
     setEditingRows((currentRows) => {
       const nextRows = new Set(currentRows);
@@ -315,27 +355,47 @@ function App() {
   }
 
   function updateRow(id, field, value) {
-    setRows((currentRows) =>
-      currentRows.map((row) =>
+    setRows((currentRows) => {
+      const updatedRows = currentRows.map((row) =>
         row.id === id ? { ...row, [field]: value } : row,
-      ),
-    );
+      );
+      if (field === "loadingDate") {
+        const updatedRow = updatedRows.find((row) => row.id === id);
+        if (updatedRow && !updatedRow.isSubRow) {
+          return updatedRows.map((row) =>
+            row.parentId === id ? { ...row, loadingDate: value } : row,
+          );
+        }
+      }
+      return updatedRows;
+    });
     markChanged();
   }
 
   function moveRow(index, direction) {
     setRows((currentRows) => {
-      const targetIndex = index + direction;
-      if (targetIndex < 0 || targetIndex >= currentRows.length) {
+      const row = currentRows[index];
+      if (!row || row.isSubRow) {
         return currentRows;
       }
 
-      const reorderedRows = [...currentRows];
-      [reorderedRows[index], reorderedRows[targetIndex]] = [
-        reorderedRows[targetIndex],
-        reorderedRows[index],
+      const groups = currentRows
+        .filter((candidate) => !candidate.isSubRow)
+        .map((parent) => [
+          parent,
+          ...currentRows.filter((candidate) => candidate.parentId === parent.id),
+        ]);
+      const groupIndex = groups.findIndex(([parent]) => parent.id === row.id);
+      const targetIndex = groupIndex + direction;
+      if (targetIndex < 0 || targetIndex >= groups.length) {
+        return currentRows;
+      }
+
+      [groups[groupIndex], groups[targetIndex]] = [
+        groups[targetIndex],
+        groups[groupIndex],
       ];
-      return reorderedRows;
+      return groups.flat();
     });
     markChanged();
   }
@@ -345,7 +405,13 @@ function App() {
       return;
     }
 
-    setRows((currentRows) => currentRows.filter((row) => row.id !== id));
+    setRows((currentRows) =>
+      currentRows
+        .filter((row) => row.id !== id)
+        .map((row) =>
+          row.parentId === id ? { ...row, isSubRow: false, parentId: null } : row,
+        ),
+    );
     setEditingRows((currentRows) => {
       const nextRows = new Set(currentRows);
       nextRows.delete(id);
@@ -400,7 +466,9 @@ function App() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...saveSnapshot,
-          rows: saveSnapshot.rows.map(({ id: _id, ...row }) => row),
+          rows: saveSnapshot.rows.map(
+            ({ id: _id, parentId: _parentId, ...row }) => row,
+          ),
         }),
       });
       const result = await response.json();
@@ -641,43 +709,57 @@ function App() {
               ) : (
                 rows.map((row, index) => (
                   <tr key={row.id}>
-                    <td className="row-number">{index + 1}</td>
-                    {fields.map((field) => (
-                      <td
-                        className={
-                          field.name === "loadingDate" ? "date-cell" : undefined
-                        }
-                        key={field.name}
-                      >
-                        <input
-                          aria-label={field.label}
-                          className={`${field.className ?? ""} row-field ${
-                            editingRows.has(row.id) ? "is-editing" : "is-readonly"
-                          }`}
-                          disabled={isLoading}
-                          min={field.type === "number" ? "0" : undefined}
-                          onChange={(event) =>
-                            updateRow(row.id, field.name, event.target.value)
+                    <td className="row-number">
+                      {row.isSubRow
+                        ? ""
+                        : rows
+                            .slice(0, index + 1)
+                            .filter((entry) => !entry.isSubRow).length}
+                    </td>
+                    {fields.map((field) => {
+                      const isReadOnly =
+                        !editingRows.has(row.id) ||
+                        (row.isSubRow && field.name === "loadingDate");
+                      return (
+                        <td
+                          className={
+                            field.name === "loadingDate" ? "date-cell" : undefined
                           }
-                          placeholder={field.placeholder}
-                          readOnly={!editingRows.has(row.id)}
-                          step={field.type === "number" ? "0.01" : undefined}
-                          tabIndex={editingRows.has(row.id) ? 0 : -1}
-                          type={field.type ?? "text"}
-                          value={row[field.name]}
-                        />
-                        {field.type === "number" && (
-                          <span className="print-amount">
-                            {formatAmount(row[field.name])}
-                          </span>
-                        )}
-                        {field.name === "loadingDate" && (
-                          <span className="print-date">
-                            {formatLoadDate(row.loadingDate)}
-                          </span>
-                        )}
-                      </td>
-                    ))}
+                          key={field.name}
+                        >
+                          <input
+                            aria-label={field.label}
+                            className={`${field.className ?? ""} row-field ${
+                              isReadOnly ? "is-readonly" : "is-editing"
+                            }`}
+                            disabled={
+                              isLoading ||
+                              (row.isSubRow && field.name === "loadingDate")
+                            }
+                            min={field.type === "number" ? "0" : undefined}
+                            onChange={(event) =>
+                              updateRow(row.id, field.name, event.target.value)
+                            }
+                            placeholder={field.placeholder}
+                            readOnly={!editingRows.has(row.id)}
+                            step={field.type === "number" ? "0.01" : undefined}
+                            tabIndex={isReadOnly ? -1 : 0}
+                            type={field.type ?? "text"}
+                            value={row[field.name]}
+                          />
+                          {field.type === "number" && (
+                            <span className="print-amount">
+                              {formatAmount(row[field.name])}
+                            </span>
+                          )}
+                          {field.name === "loadingDate" && (
+                            <span className="print-date">
+                              {formatLoadDate(row.loadingDate)}
+                            </span>
+                          )}
+                        </td>
+                      );
+                    })}
                     <td>
                       <textarea
                         aria-label="Remark"
@@ -698,9 +780,31 @@ function App() {
                     <td className="screen-only action-column">
                       <div className="row-actions">
                         <button
+                          aria-label={`Add sub-row for row ${
+                            rows
+                              .slice(0, index + 1)
+                              .filter((entry) => !entry.isSubRow).length
+                          }`}
+                          className="row-action"
+                          disabled={isLoading || row.isSubRow}
+                          onClick={() => addSubRow(row.id)}
+                          title="Add sub-row for the same day"
+                          type="button"
+                        >
+                          <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14m-7-7h14" />
+                          </svg>
+                        </button>
+                        <button
                           aria-label={`Move row ${index + 1} up`}
                           className="row-action"
-                          disabled={isLoading || index === 0}
+                          disabled={
+                            isLoading ||
+                            row.isSubRow ||
+                            rows
+                              .slice(0, index)
+                              .every((entry) => entry.isSubRow)
+                          }
                           onClick={() => moveRow(index, -1)}
                           title="Move up"
                           type="button"
@@ -712,7 +816,13 @@ function App() {
                         <button
                           aria-label={`Move row ${index + 1} down`}
                           className="row-action"
-                          disabled={isLoading || index === rows.length - 1}
+                          disabled={
+                            isLoading ||
+                            row.isSubRow ||
+                            rows
+                              .slice(index + 1)
+                              .every((entry) => entry.isSubRow)
+                          }
                           onClick={() => moveRow(index, 1)}
                           title="Move down"
                           type="button"

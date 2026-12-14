@@ -43,9 +43,16 @@ const initializeSchema = pool
           salary NUMERIC(12, 2),
           additional_pay NUMERIC(12, 2),
           remark TEXT NOT NULL DEFAULT '',
+          is_sub_row BOOLEAN NOT NULL DEFAULT FALSE,
           CONSTRAINT loading_schedule_rows_order_key UNIQUE (schedule_id, row_order)
         );
       `),
+      )
+      .then(() =>
+        pool.query(`
+          ALTER TABLE loading_schedule_rows
+            ADD COLUMN IF NOT EXISTS is_sub_row BOOLEAN NOT NULL DEFAULT FALSE;
+        `),
       )
       .then(() => null)
       .catch((error) => {
@@ -130,7 +137,8 @@ async function sendSchedule(schedule, response) {
        location,
        salary::text AS salary,
        additional_pay::text AS "additionalPay",
-       remark
+       remark,
+       is_sub_row AS "isSubRow"
      FROM loading_schedule_rows
      WHERE schedule_id = $1
      ORDER BY row_order`,
@@ -211,15 +219,32 @@ app.put("/api/schedules", requireDatabase, async (request, response, next) => {
       return;
     }
 
-    const validatedRows = rows.map((row) => ({
-      loadingDate: readLoadingDate(row?.loadingDate),
-      truckNo: readText(row?.truckNo ?? "", "Truck No"),
-      company: readText(row?.company ?? "", "Company"),
-      location: readText(row?.location ?? "", "Location"),
-      salary: readAmount(row?.salary, "Salary"),
-      additionalPay: readAmount(row?.additionalPay, "Additional Pay"),
-      remark: readText(row?.remark ?? "", "Remark", 5000),
-    }));
+    const validatedRows = rows.map((row) => {
+      if (row?.isSubRow !== undefined && typeof row.isSubRow !== "boolean") {
+        throw new Error("Sub-row status must be a boolean.");
+      }
+
+      return {
+        loadingDate: readLoadingDate(row?.loadingDate),
+        truckNo: readText(row?.truckNo ?? "", "Truck No"),
+        company: readText(row?.company ?? "", "Company"),
+        location: readText(row?.location ?? "", "Location"),
+        salary: readAmount(row?.salary, "Salary"),
+        additionalPay: readAmount(row?.additionalPay, "Additional Pay"),
+        remark: readText(row?.remark ?? "", "Remark", 5000),
+        isSubRow: row?.isSubRow ?? false,
+      };
+    });
+    let parentDate = null;
+    for (const [index, row] of validatedRows.entries()) {
+      if (row.isSubRow) {
+        if (index === 0 || row.loadingDate !== parentDate) {
+          throw new Error("Sub-rows must use the same loading date as the main row.");
+        }
+      } else {
+        parentDate = row.loadingDate;
+      }
+    }
 
     await client.query("BEGIN");
     transactionStarted = true;
@@ -242,9 +267,9 @@ app.put("/api/schedules", requireDatabase, async (request, response, next) => {
       await client.query(
         `INSERT INTO loading_schedule_rows (
            schedule_id, row_order, loading_date, truck_no, company,
-           location, salary, additional_pay, remark
+           location, salary, additional_pay, remark, is_sub_row
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
         [
           scheduleId,
           index + 1,
@@ -255,6 +280,7 @@ app.put("/api/schedules", requireDatabase, async (request, response, next) => {
           row.salary,
           row.additionalPay,
           row.remark,
+          row.isSubRow,
         ],
       );
     }
